@@ -19,4 +19,6 @@ ament_target_dependencies(obstacle_avoider rclcpp sensor_msgs nav_msgs geometry_
 
 install(TARGETS path_drawer obstacle_avoider DESTINATION lib/${PROJECT_NAME})
 
+install(DIRECTORY launch DESTINATION share/${PROJECT_NAME})
+
 ament_package()

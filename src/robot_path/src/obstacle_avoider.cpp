@@ -12,6 +12,7 @@
 #include "sensor_msgs/msg/laser_scan.hpp"
 #include "nav_msgs/msg/odometry.hpp"
 #include "geometry_msgs/msg/twist_stamped.hpp"
+#include "geometry_msgs/msg/pose_stamped.hpp"
 
 using namespace std::chrono_literals;
 
@@ -94,6 +95,11 @@ public:
       "/odom", 10,
       std::bind(&ObstacleAvoider::odomCallback, this, std::placeholders::_1));
 
+    // НОВА ЦІЛЬ З RVIZ ЧЕРЕЗ КНОПКУ 2D GOAL POSE
+    goal_sub_ = create_subscription<geometry_msgs::msg::PoseStamped>(
+      "/goal_pose", 10,
+      std::bind(&ObstacleAvoider::goalCallback, this, std::placeholders::_1));
+
     cmd_pub_ = create_publisher<geometry_msgs::msg::TwistStamped>("/cmd_vel", 10);
 
     // ЦИКЛ КЕРУВАННЯ 10 РАЗІВ НА СЕКУНДУ
@@ -138,6 +144,16 @@ private:
     have_odom_ = true;
   }
 
+  // ОТРИМАЛИ НОВУ ЦІЛЬ З RVIZ: ЗАПАМ'ЯТОВУЄМО І ПОЧИНАЄМО РУХ ЗАНОВО
+  void goalCallback(const geometry_msgs::msg::PoseStamped::SharedPtr msg)
+  {
+    goal_x_ = msg->pose.position.x;
+    goal_y_ = msg->pose.position.y;
+    goal_start_step_ = step_;
+    state_ = State::Compute;
+    RCLCPP_INFO(get_logger(), "New goal (%.2f, %.2f) m", goal_x_, goal_y_);
+  }
+
   // ГОЛОВНИЙ ЦИКЛ: АЛГОРИТМ З РИС. 5 У СТАТТІ
   void controlLoop()
   {
@@ -162,7 +178,7 @@ private:
 
     switch (state_) {
       case State::Compute: {
-          if (step_ >= max_steps_) {
+          if (step_ - goal_start_step_ >= max_steps_) {
             finish("Max steps reached, possible local minimum");
             return;
           }
@@ -260,7 +276,8 @@ private:
     publishVelocity(0.0, 0.0);
     steps_log_.flush();
     fields_log_.flush();
-    RCLCPP_INFO(get_logger(), "%s after %d steps", reason.c_str(), step_);
+    RCLCPP_INFO(
+      get_logger(), "%s after %d steps", reason.c_str(), step_ - goal_start_step_);
   }
 
   // ЗАПИС РЕЗУЛЬТАТІВ КРОКУ У ФАЙЛИ ДЛЯ ГРАФІКІВ
@@ -390,6 +407,7 @@ private:
 
   rclcpp::Subscription<sensor_msgs::msg::LaserScan>::SharedPtr scan_sub_;
   rclcpp::Subscription<nav_msgs::msg::Odometry>::SharedPtr odom_sub_;
+  rclcpp::Subscription<geometry_msgs::msg::PoseStamped>::SharedPtr goal_sub_;
   rclcpp::Publisher<geometry_msgs::msg::TwistStamped>::SharedPtr cmd_pub_;
   rclcpp::TimerBase::SharedPtr timer_;
 
@@ -420,6 +438,7 @@ private:
   // СТАН АЛГОРИТМУ
   State state_ {State::Compute};
   int step_ {0};
+  int goal_start_step_ {0};
   double target_yaw_ {0.0};
   rclcpp::Time move_start_;
 
