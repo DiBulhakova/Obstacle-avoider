@@ -76,11 +76,16 @@ private:
     // КРОКИ 3, 4, 5: БЕЗПЕЧНИЙ КУТ
     double safe_angle = computeSafeAngle(obstacles, msg->range_max);
 
-    RCLCPP_INFO_THROTTLE(
-      get_logger(), *get_clock(), 1000,
-      "Safe direction: %.0f deg (%zu obstacles)", safe_angle, obstacles.size());
+      // ВИВОДИМО БЕЗПЕЧНИЙ КУТ І СПИСОК ПЕРЕШКОД, ЩОБ ПЕРЕВІРЯТИ РЕЗУЛЬТАТ
+    std::ostringstream out;
+    out << "Safe direction: " << safe_angle << " deg | obstacles:";
+    for (const auto & o : obstacles) {
+      out << " [" << o.start_angle << ".." << o.end_angle
+          << " deg, " << o.min_distance << " m]";
+    }
+    RCLCPP_INFO_THROTTLE(get_logger(), *get_clock(), 1000, "%s", out.str().c_str());
   }
-
+  
   // КРОК 2: ШУКАЄМО НЕПЕРЕРВНІ ДІЛЯНКИ, ДЕ ВІДСТАНЬ МЕНША ЗА ПОРІГ
   std::vector<Obstacle> findObstacles(const std::vector<double> & dist)
   {
