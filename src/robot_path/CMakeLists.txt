@@ -15,7 +15,7 @@ add_executable(path_drawer src/path_drawer.cpp)
 ament_target_dependencies(path_drawer rclcpp nav_msgs geometry_msgs)
 
 add_executable(obstacle_avoider src/obstacle_avoider.cpp)
-ament_target_dependencies(obstacle_avoider rclcpp sensor_msgs)
+ament_target_dependencies(obstacle_avoider rclcpp sensor_msgs nav_msgs geometry_msgs)
 
 install(TARGETS path_drawer obstacle_avoider DESTINATION lib/${PROJECT_NAME})
 
